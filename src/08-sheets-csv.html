@@ -52,7 +52,7 @@ function openExpense(id,dupId){
     '<div class="f" id="mfreqbox" hidden><span>Frequent merchants</span><div class="chips scrollrow" id="mfreq"></div></div>'+
     '<label class="f">Merchant<input id="smerch" type="text" list="mdl" autocomplete="off" maxlength="60" placeholder="Search or type a merchant"><datalist id="mdl"></datalist></label>'+
     '<div class="chips" id="dchips" role="group" aria-label="Quick date"><button class="chip" data-act="dateQuick" data-d="0">Today</button><button class="chip" data-act="dateQuick" data-d="-1">Yesterday</button></div>'+
-    '<div class="two"><label class="f">Date<input id="sdate" type="date" value="'+(edit?e.date:today())+'" max="2100-12-31"></label>'+
+    '<div class="two"><label class="f">Date<input id="sdate" type="date" value="'+(e?e.date:today())+'" max="2100-12-31"></label>'+
     '<label class="f">Payment method<select id="spay" data-new="spnew">'+(e&&!e.payment?'<option value="" selected>Not set</option>':'')+
       pays.map(p=>'<option'+(p===curPay?' selected':'')+'>'+esc(p)+'</option>').join('')+'<option value="__new__">+ Add new…</option></select></label></div>'+
     '<div id="datewarn" class="alert warn" hidden>'+ic('warn')+'<span>This date is in the future. Check it before saving.</span></div>'+

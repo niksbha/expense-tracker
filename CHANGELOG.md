@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.1 — 2026-12-03
+- Duplicate keeps the original entry's date
+
 ## 0.16.0 — 2026-12-02
 - History: swipe an entry left to duplicate it or move it up or down within its day
 
