@@ -94,6 +94,13 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--fg
 .item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 12px;background:var(--surface);
   border:1px solid var(--line);border-radius:12px;margin-bottom:6px;min-height:56px}
 .item .amt{font-weight:600}
+.swipe{position:relative;overflow:hidden;border-radius:12px;margin-bottom:6px}
+.swipe .item{margin-bottom:0}
+.swc{position:relative;z-index:1;transition:transform .2s ease;touch-action:pan-y;will-change:transform}
+.sact{position:absolute;right:0;top:0;bottom:0;display:flex}
+.sact button{width:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;background:var(--surface2);color:var(--fg)}
+.sact button.pri{background:var(--accent);color:var(--accent-fg)}
+.sact button:disabled{opacity:.35}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);
   padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-right,0px))}
 .tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:end}

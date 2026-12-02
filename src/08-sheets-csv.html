@@ -34,33 +34,33 @@ function updateAmt(){
   a.innerHTML='<span class="cur">'+esc(curSym())+'</span>'+(SH.amt?esc(SH.amt):'<span class="muted">0</span>');
   const s=$('#ssave');if(s)s.disabled=!(parseFloat(SH.amt)>0);
 }
-function openExpense(id){
-  const e=id?S.exp[id]:null;
+function openExpense(id,dupId){
+  const e=id?S.exp[id]:(dupId?S.exp[dupId]:null),edit=!!id&&!!e;
   SH={id:id||null,amt:e?String(e.amount):'',cat:e?e.cat:(S.profile.cats.some(c=>c.id===S.lastCat)?S.lastCat:S.profile.cats[0].id),del:false,allM:false};
   const pays=S.profile.payments.slice();
   if(e&&e.payment&&!pays.includes(e.payment))pays.push(e.payment);
   const curPay=e?(e.payment||''):(pays.includes(S.lastPay)?S.lastPay:pays[0]);
   const keys=['1','2','3','4','5','6','7','8','9','.','0','back'];
-  $('#layer').innerHTML='<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(e?'Edit expense':'Add expense')+'">'+
-    '<div class="hd"><span class="grow">'+(e?'Edit expense':'Add expense')+'</span>'+(e?'':'<button class="ulink" data-act="togglePaste" style="min-height:44px;padding:0 10px">Paste order</button>')+
+  $('#layer').innerHTML='<div class="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-label="'+(edit?'Edit expense':dupId?'Duplicate expense':'Add expense')+'">'+
+    '<div class="hd"><span class="grow">'+(edit?'Edit expense':dupId?'Duplicate expense':'Add expense')+'</span>'+(edit?'':'<button class="ulink" data-act="togglePaste" style="min-height:44px;padding:0 10px">Paste order</button>')+
     '<button class="iconbtn" data-act="closeSheet" aria-label="Close">'+ic('x')+'</button></div>'+
     '<div class="amtbox"><div class="amount num" id="amt" aria-live="polite"></div></div>'+
     '<div class="sc">'+
-    (e?'':'<div id="pastebox" hidden><textarea id="ptext" data-in="ptext" rows="3" placeholder="Paste an order SMS, email text or bank alert" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px;font:inherit"></textarea>'+
+    (edit?'':'<div id="pastebox" hidden><textarea id="ptext" data-in="ptext" rows="3" placeholder="Paste an order SMS, email text or bank alert" style="width:100%;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px;font:inherit"></textarea>'+
       '<div class="small fg2" id="pnote" aria-live="polite"></div></div>')+
     '<div class="chips scrollrow" id="cchips" role="group" aria-label="Category">'+chipsHtml()+'</div>'+
     '<div class="f" id="mfreqbox" hidden><span>Frequent merchants</span><div class="chips scrollrow" id="mfreq"></div></div>'+
     '<label class="f">Merchant<input id="smerch" type="text" list="mdl" autocomplete="off" maxlength="60" placeholder="Search or type a merchant"><datalist id="mdl"></datalist></label>'+
     '<div class="chips" id="dchips" role="group" aria-label="Quick date"><button class="chip" data-act="dateQuick" data-d="0">Today</button><button class="chip" data-act="dateQuick" data-d="-1">Yesterday</button></div>'+
-    '<div class="two"><label class="f">Date<input id="sdate" type="date" value="'+(e?e.date:today())+'" max="2100-12-31"></label>'+
+    '<div class="two"><label class="f">Date<input id="sdate" type="date" value="'+(edit?e.date:today())+'" max="2100-12-31"></label>'+
     '<label class="f">Payment method<select id="spay" data-new="spnew">'+(e&&!e.payment?'<option value="" selected>Not set</option>':'')+
       pays.map(p=>'<option'+(p===curPay?' selected':'')+'>'+esc(p)+'</option>').join('')+'<option value="__new__">+ Add new…</option></select></label></div>'+
     '<div id="datewarn" class="alert warn" hidden>'+ic('warn')+'<span>This date is in the future. Check it before saving.</span></div>'+
     '<input id="spnew" type="text" maxlength="30" placeholder="New payment method" aria-label="New payment method" hidden>'+
     '<label class="f">Note<input id="snote" type="text" maxlength="140" value="'+esc(e?e.note:'')+'" placeholder="Optional"></label>'+
-    (e?'<div id="delbox"><button class="btn danger block" data-act="delYes">'+ic('trash')+' Delete expense</button></div>':'')+'</div>'+
+    (edit?'<div class="two"><button class="btn sec" data-act="dupFromSheet">'+ic('copy')+' Duplicate</button><button class="btn danger" data-act="delYes">'+ic('trash')+' Delete</button></div>':'')+'</div>'+
     '<div class="pad">'+keys.map(k=>'<button data-act="key" data-k="'+k+'" aria-label="'+(k==='back'?'Backspace':k==='.'?'Decimal point':k)+'">'+(k==='back'?ic('backspace'):k)+'</button>').join('')+
-    '<button class="save" id="ssave" data-act="saveExp">'+(e?'Save changes':'Save expense')+'</button></div></div></div>';
+    '<button class="save" id="ssave" data-act="saveExp">'+(edit?'Save changes':'Save expense')+'</button></div></div></div>';
   updateAmt();refreshMerchantUI(e?e.merchant:'');syncCatChips();syncDateChips();
 }
 function keyEntry(k){
@@ -86,6 +86,7 @@ function saveExpense(){
   if(np.merchants||np.payments||np.mcat)putProfile(np,true);
   if(payment)S.lastPay=payment;
   const rec={id:SH.id||newId(),amount,cat:SH.cat,date,merchant,payment,note:$('#snote').value.trim(),createdAt:old?old.createdAt:Date.now()};
+  if(old&&old.ord!=null&&old.date===date)rec.ord=old.ord;
   const k=mkey(date),before={};budgetRows(k).forEach(r=>{before[r.key]=r.level});
   const txId=SH.txn;putExpense(rec);closeSheet();
   if(txId){const tx=S.inbox.find(x=>x.id===txId);if(tx){tx.status='added';save();renderNotes()}}
@@ -132,7 +133,7 @@ const csvCell=v=>{v=String(v==null?'':v);return /[",\r\n]/.test(v)?'"'+v.replace
 async function exportCsv(list){
   if(!list.length){toast('No expenses to export yet.');return}
   S.lastExport=Date.now();save();
-  const rows=list.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt);
+  const rows=list.slice().sort((a,b)=>a.date.localeCompare(b.date)||ordKey(a)-ordKey(b));
   const csv='﻿'+['Date,Amount,Currency,Category,Merchant,Channel,Payment method,Note'].concat(rows.map(e=>
     [e.date,e.amount.toFixed(2),S.profile.currency,catOf(e.cat).name,e.merchant,chanOf(e.merchant),e.payment,e.note].map(csvCell).join(','))).join('\r\n');
   let dl=null;try{dl=window.claude&&claude.use?await claude.use('downloads'):null}catch(e){}

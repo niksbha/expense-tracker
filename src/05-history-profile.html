@@ -8,7 +8,7 @@ function filtered(){
     if(h.chan.length&&!h.chan.includes(chanOf(e.merchant)))return false;
     if(h.min!==''&&e.amount<+h.min)return false;if(h.max!==''&&e.amount>+h.max)return false;
     if(q&&!((e.merchant||'')+' '+(e.payment||'')+' '+(e.note||'')+' '+catOf(e.cat).name+' '+e.amount).toLowerCase().includes(q))return false;
-    return true}).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+    return true}).sort((a,b)=>b.date.localeCompare(a.date)||ordKey(b)-ordKey(a));
 }
 const filterCount=()=>{const h=S.hist;return(h.cat.length?1:0)+(h.pay.length?1:0)+(h.chan.length?1:0)+(h.from||h.to?1:0)+(h.min!==''||h.max!==''?1:0)};
 function histSummary(list){return list.length+' expense'+(list.length===1?'':'s')+' · '+money(sum(list))}
@@ -18,12 +18,13 @@ function histList(list){
   let h='',m='',d='',fresh=false;const mt={},dt={};
   const dc={};
   list.forEach(e=>{mt[mkey(e.date)]=(mt[mkey(e.date)]||0)+e.amount;dt[e.date]=(dt[e.date]||0)+e.amount;dc[e.date]=(dc[e.date]||0)+1});
+  const pos={};list.forEach((e,i)=>{pos[e.id]={up:i>0&&list[i-1].date===e.date,down:i<list.length-1&&list[i+1].date===e.date}});
   list.forEach(e=>{
     if(mkey(e.date)!==m){m=mkey(e.date);d='';fresh=true;h+='<div class="mon"><span>'+monthName(m)+'</span><span class="small fg2 num">'+money(mt[m])+'</span></div>'}
     if(e.date!==d&&mkey(e.date)===mkey(today())){d=e.date;
       if(dc[d]===1&&!fresh)h+='<div style="height:14px"></div>';
       if(dc[d]>1)h+='<div class="dayh"><span>Day total</span><span class="num">'+money(dt[d])+'</span></div>'}
-    h+=itemHtml(e,true);fresh=false});
+    h+=swipeHtml(e,pos[e.id]);fresh=false});
   return h;
 }
 function renderHist(){const l=filtered();const s=$('#hsum'),b=$('#hlist');if(s)s.textContent=histSummary(l);if(b)b.innerHTML=histList(l)}
@@ -42,7 +43,7 @@ function vHistory(){
     '<div class="f"><span>Channel</span><div class="chips">'+CHANNELS.map(p=>'<button class="chip" data-act="hchan" data-name="'+esc(p)+'" aria-pressed="'+h.chan.includes(p)+'">'+esc(p)+'</button>').join('')+'</div></div>'+
     '<button class="btn sec" data-act="clearFilters">Clear filters</button></div>'}
   o+='<div class="row small fg2" style="justify-content:space-between"><span id="hsum">'+histSummary(l)+'</span>'+
-    '<button class="row" style="color:var(--accent);font-weight:600;min-height:36px" data-act="exportFiltered">'+ic('download')+' Export CSV</button></div><div id="hlist">'+histList(l)+'</div>';
+    '<button class="row" style="color:var(--accent);font-weight:600;min-height:36px" data-act="exportFiltered">'+ic('download')+' Export CSV</button></div>'+(lsGet('et.swtip')?'':'<div class="small muted" style="margin:2px 0 6px">Tip: swipe an entry left to duplicate it or change its order.</div>')+'<div id="hlist">'+histList(l)+'</div>';
   return o;
 }
 

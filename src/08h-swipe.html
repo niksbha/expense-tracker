@@ -1,0 +1,36 @@
+/* ---------- swipe a History entry: duplicate / move up / move down ---------- */
+let SWID=null,SW=null,SWDRAG=0;
+const swRow=id=>id?document.querySelector('.swc[data-id="'+id+'"]'):null;
+function swSet(c,off,anim){if(!c)return;c.style.transition=anim?'transform .2s ease':'none';c.style.transform=off?'translateX('+off+'px)':''}
+function closeSwipe(){const c=swRow(SWID);SWID=null;swSet(c,0,true)}
+document.addEventListener('pointerdown',ev=>{
+  const c=ev.target.closest&&ev.target.closest('.swc');
+  if(SWID&&(!c||c.dataset.id!==SWID)&&!(ev.target.closest&&ev.target.closest('.sact')))closeSwipe();
+  if(!c){SW=null;return}
+  const w=+c.parentNode.dataset.w;
+  SW={c,x:ev.clientX,y:ev.clientY,w,base:c.dataset.id===SWID?-w:0,drag:false,off:0};
+});
+document.addEventListener('pointermove',ev=>{
+  if(!SW)return;const dx=ev.clientX-SW.x,dy=ev.clientY-SW.y;
+  if(!SW.drag){if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.5){SW.drag=true;try{SW.c.setPointerCapture(ev.pointerId)}catch(e){}}else return}
+  SW.off=Math.max(-SW.w,Math.min(0,SW.base+dx));swSet(SW.c,SW.off,false);
+});
+function swEnd(){
+  if(!SW)return;const s=SW;SW=null;
+  if(!s.drag)return;
+  SWDRAG=Date.now();
+  if(s.off<-s.w/2){SWID=s.c.dataset.id;swSet(s.c,-s.w,true);try{lsSet('et.swtip','1')}catch(e){}}
+  else{if(SWID===s.c.dataset.id)SWID=null;swSet(s.c,0,true)}
+}
+document.addEventListener('pointerup',swEnd);
+document.addEventListener('pointercancel',swEnd);
+function moveExp(id,dir){
+  const e=S.exp[id];if(!e)return;
+  const day=filtered().filter(x=>x.date===e.date),i=day.findIndex(x=>x.id===id),j=i+dir;
+  if(i<0||j<0||j>=day.length)return;
+  const keys=day.map(ordKey);
+  for(let n=1;n<keys.length;n++)if(keys[n]>=keys[n-1])keys[n]=keys[n-1]-1;
+  const arr=day.slice();[arr[i],arr[j]]=[arr[j],arr[i]];
+  SWID=id;
+  arr.forEach((x,n)=>{if(x.ord!==keys[n])putExpense(Object.assign({},x,{ord:keys[n]}))});
+}

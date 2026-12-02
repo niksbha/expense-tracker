@@ -83,8 +83,13 @@ function vHome(){
     vals.map((v,i)=>v>0||S.trend==='monthly'?'<tr><td style="padding:4px 0" class="fg2">'+esc(tips[i].split(' · ')[0])+'</td><td style="text-align:right">'+money(v)+'</td></tr>':'').join('')+'</table></details></div>';
   return h;
 }
-function itemHtml(e,hist){const c=catOf(e.cat),sub=[e.merchant?c.name:'',e.payment,e.note,dayName(e.date)].filter(Boolean).join(' · ');
+function itemHtml(e,hist,pos){const c=catOf(e.cat),sub=[e.merchant?c.name:'',e.payment,e.note,dayName(e.date)].filter(Boolean).join(' · ');
   return '<button class="item" data-act="edit" data-id="'+e.id+'"><span class="cico" style="background:var(--c'+c.color+')">'+ic(c.icon)+'</span>'+
     '<span class="grow"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.merchant||c.name)+'</div>'+
     '<div class="small fg2" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(sub)+'</div></span>'+
     '<span class="amt num">'+money(e.amount)+'</span></button>'}
+function swipeHtml(e,pos){
+  const up=pos&&pos.up,dn=pos&&pos.down,w=60*(1+(up||dn?2:0)),open=SWID===e.id;
+  return '<div class="swipe" data-w="'+w+'"><div class="sact"><button class="pri" data-act="dupItem" data-id="'+e.id+'" aria-label="Duplicate">'+ic('copy')+'Duplicate</button>'+
+    (up||dn?'<button data-act="moveUp" data-id="'+e.id+'" aria-label="Move up"'+(up?'':' disabled')+'>'+ic('up')+'Up</button><button data-act="moveDown" data-id="'+e.id+'" aria-label="Move down"'+(dn?'':' disabled')+'>'+ic('down')+'Down</button>':'')+
+    '</div><div class="swc" data-id="'+e.id+'"'+(open?' style="transform:translateX(-'+w+'px);transition:none"':'')+'>'+itemHtml(e,true)+'</div></div>'}

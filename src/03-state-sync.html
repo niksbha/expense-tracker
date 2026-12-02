@@ -38,6 +38,7 @@ function mergeProfile(a,b){
   o.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0);return normProfile(o);
 }
 const profSig=p=>JSON.stringify(PKEYS.map(k=>[p[k],fstamp(p,k)]));
+const ordKey=e=>e.ord!=null?e.ord:e.createdAt;
 const live=()=>Object.values(S.exp).filter(e=>!e.deleted);
 const merchantList=()=>[...new Set(S.profile.merchants.concat(live().map(x=>x.merchant).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
 const chanOf=n=>(n&&S.profile.mchan[n])||'';
