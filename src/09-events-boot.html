@@ -76,6 +76,7 @@ document.addEventListener('click',async ev=>{
       else if(w==='wipe'){render();if(await wipeExpenses())toast('All expenses deleted')}
       else if(w==='account'){render();await wipeAccount();toast('Account data deleted')}
       break}
+    case'pickRMer':pickRecurMerch(d.name);break;
     case'dupItem':closeSwipe();openExpense(null,d.id);break;
     case'dupFromSheet':{const id=SH&&SH.id;if(id){closeSheet();openExpense(null,id)}break}
     case'moveUp':moveExp(d.id,-1);break;
@@ -94,6 +95,7 @@ document.addEventListener('click',async ev=>{
 });
 document.addEventListener('pointerover',ev=>{const t=ev.target.closest&&ev.target.closest('[data-tip]');if(t)showTip(t);else if(!(ev.target.closest&&ev.target.closest('.tip')))hideTip()});
 document.addEventListener('input',ev=>{
+  if(ev.target.id==='rMer'&&(ev.inputType==='insertReplacementText'||ev.inputType===undefined))pickRecurMerch(ev.target.value);
   if(ev.target.id==='smerch'&&SH&&!SH.id&&(ev.inputType==='insertReplacementText'||ev.inputType===undefined)){const mm=merchantList().find(x=>x===ev.target.value);if(mm)applyMerchant(mm)}
   const k=ev.target.dataset&&ev.target.dataset.in;if(!k)return;
   const h=S.hist,v=ev.target.value;
@@ -108,6 +110,8 @@ document.addEventListener('input',ev=>{
 });
 document.addEventListener('change',ev=>{
   const tid=ev.target.id;
+  if(tid==='rCat'){refreshRecurMerch();return}
+  if(tid==='rMer'){pickRecurMerch(ev.target.value);refreshRecurMerch();return}
   if(tid==='ifile'){readImportFile(ev.target.files&&ev.target.files[0]);return}
   if(tid==='sdate'&&SH){syncDateChips();SH.future=false;const w=$('#datewarn'),s=$('#ssave');if(w)w.hidden=!(ev.target.value>today());if(s)s.textContent=SH.id?'Save changes':'Save expense'}
   if(tid==='smerch'&&SH&&!SH.id&&ev.target.value){const mm=merchantList().find(x=>x.toLowerCase()===ev.target.value.trim().toLowerCase());if(mm)applyMerchant(mm)}

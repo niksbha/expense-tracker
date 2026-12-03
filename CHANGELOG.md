@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.16.2 — 2026-12-03
+- Recurring: merchant suggestions from your existing merchants (picking one fills its category)
+
 ## 0.16.1 — 2026-12-03
 - Duplicate keeps the original entry's date
 

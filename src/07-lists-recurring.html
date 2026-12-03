@@ -119,19 +119,34 @@ function openRecur(id){
     '<div class="hd"><span>'+(r?'Edit recurring':'New recurring')+'</span><button class="iconbtn" data-act="closeSheet" aria-label="Close">'+ic('x')+'</button></div>'+
     '<div class="sc"><label class="f">Amount<input id="rAmt" type="number" inputmode="decimal" min="0" value="'+(r?r.amount:'')+'" placeholder="0"></label>'+
     '<div class="two"><label class="f">Day of month<select id="rDay">'+days+'</select></label><label class="f">Category<select id="rCat">'+cats+'</select></label></div>'+
-    '<div class="two"><label class="f">Merchant<input id="rMer" type="text" maxlength="60" value="'+esc(r?r.merchant:'')+'" placeholder="Optional"></label><label class="f">Payment method<select id="rPay">'+pays+'</select></label></div>'+
+    '<div class="two"><label class="f">Merchant<input id="rMer" type="text" list="rmdl" autocomplete="off" maxlength="60" value="'+esc(r?r.merchant:'')+'" placeholder="Search or type"><datalist id="rmdl"></datalist></label><label class="f">Payment method<select id="rPay">'+pays+'</select></label></div>'+
+    '<div class="f" id="rmbox" hidden><span>Suggestions</span><div class="chips scrollrow" id="rmchips"></div></div>'+
     '<label class="f">Note<input id="rNote" type="text" maxlength="140" value="'+esc(r?r.note:'')+'" placeholder="Optional"></label>'+
     '<div class="small fg2">Recorded automatically on that day each month, and on the last day in shorter months. You can edit or delete any entry later.</div>'+
     '<button class="btn block" data-act="recurSave">Save</button>'+
     (r?'<div id="rdel"><button class="btn danger block" data-act="recurDelAsk">'+ic('trash')+' Delete recurring</button></div>':'')+'<div style="height:12px"></div></div></div></div>';
+  refreshRecurMerch();
+}
+function refreshRecurMerch(){
+  const cat=$('#rCat').value,all=merchantList(),first=all.filter(m=>S.profile.mcat[m]===cat),rest=all.filter(m=>S.profile.mcat[m]!==cat),dl=$('#rmdl'),box=$('#rmbox'),ch=$('#rmchips');
+  if(dl)dl.innerHTML=first.concat(rest).map(m=>'<option value="'+esc(m)+'"></option>').join('');
+  const cur=($('#rMer').value||'').trim().toLowerCase(),sug=first.filter(m=>m.toLowerCase()!==cur).slice(0,8);
+  if(box){box.hidden=!sug.length;ch.innerHTML=sug.map(m=>'<button class="chip" data-act="pickRMer" data-name="'+esc(m)+'">'+esc(m)+'</button>').join('')}
+}
+function pickRecurMerch(name){
+  const m=merchantList().find(x=>x.toLowerCase()===String(name).trim().toLowerCase());if(!m)return false;
+  $('#rMer').value=m;const c=S.profile.mcat[m];if(c&&S.profile.cats.some(x=>x.id===c))$('#rCat').value=c;refreshRecurMerch();return true;
 }
 function saveRecur(){
   const amount=round2(parseFloat($('#rAmt').value));if(!(amount>0)){toast('Enter an amount.');return}
   const old=SR.id?S.profile.recurring.find(x=>x.id===SR.id):null;
-  const rec={id:old?old.id:'t'+Date.now().toString(36),amount,day:+$('#rDay').value,cat:$('#rCat').value,merchant:$('#rMer').value.trim(),
+  const rec={id:old?old.id:'t'+Date.now().toString(36),amount,day:+$('#rDay').value,cat:$('#rCat').value,merchant:(merchantList().find(x=>x.toLowerCase()===$('#rMer').value.trim().toLowerCase())||$('#rMer').value.trim()),
     payment:$('#rPay').value,note:$('#rNote').value.trim(),last:old?old.last:prevKey(mkey(today()))};
   const list=old?S.profile.recurring.map(x=>x.id===rec.id?rec:x):S.profile.recurring.concat(rec);
-  putProfile({recurring:list});closeSheet();runRecurring();toast('Recurring expense saved');
+  const np={recurring:list};
+  if(rec.merchant&&!S.profile.merchants.includes(rec.merchant)&&!merchantList().includes(rec.merchant))np.merchants=S.profile.merchants.concat(rec.merchant);
+  if(rec.merchant&&!S.profile.mcat[rec.merchant])np.mcat=Object.assign({},S.profile.mcat,{[rec.merchant]:rec.cat});
+  putProfile(np);closeSheet();runRecurring();toast('Recurring expense saved');
 }
 function runRecurring(){
   if(S.hasDb&&!S.reached&&!S.unreach)return;
