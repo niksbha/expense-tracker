@@ -1,5 +1,6 @@
 /* ---------- events ---------- */
-function setTab(t){S.tab=t;S.sub=null;S.confirm=null;render();scrollTo(0,0)}
+function resetHist(){S.hist={q:'',cat:[],pay:[],chan:[],from:'',to:'',min:'',max:'',open:false}}
+function setTab(t){if(S.tab==='history'&&t!=='history')resetHist();S.tab=t;S.sub=null;S.confirm=null;render();scrollTo(0,0)}
 document.addEventListener('click',async ev=>{
   const tg=ev.target;
   if(tg.classList&&tg.classList.contains('scrim')){closeSheet();return}
@@ -10,7 +11,7 @@ document.addEventListener('click',async ev=>{
   if(a==='edit'&&SWID&&el.closest('.swc')&&el.closest('.swc').dataset.id===SWID){closeSwipe();return}
   switch(a){
     case'tab':setTab(d.t);break;
-    case'sub':S.sub=d.t||null;S.tab='profile';S.confirm=null;render();scrollTo(0,0);break;
+    case'sub':if(S.tab==='history')resetHist();S.sub=d.t||null;S.tab='profile';S.confirm=null;render();scrollTo(0,0);break;
     case'add':openExpense();break;
     case'edit':openExpense(d.id);break;
     case'closeSheet':closeSheet();break;
@@ -82,7 +83,7 @@ document.addEventListener('click',async ev=>{
     case'dupFromSheet':{const id=SH&&SH.id;if(id){closeSheet();openExpense(null,id)}break}
     case'moveUp':moveExp(d.id,-1);break;
     case'moveDown':moveExp(d.id,1);break;
-    case'exOpen':S.sub='explore';S.confirm=null;render();scrollTo(0,0);break;
+    case'exOpen':resetHist();S.sub='explore';S.confirm=null;render();scrollTo(0,0);break;
     case'exBack':S.sub=null;S.tab='home';render();scrollTo(0,0);break;
     case'exMode':EX.mode=d.v;render();break;
     case'exNav':exNav(+d.d);render();break;

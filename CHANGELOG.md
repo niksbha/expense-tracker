@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.1 — 2026-12-05
+- History filters and search clear when you leave the History tab
+
 ## 0.17.0 — 2026-12-05
 - Compare: category by month chart, all-categories month grid and biggest changes
 
