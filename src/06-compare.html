@@ -78,7 +78,7 @@ function chanCard(D){
   const keys=[];let k=D.k;for(let i=0;i<6;i++){keys.push(k);k=prevKey(k)}
   const cat=all.filter(e=>e.cat===cid),six=cat.filter(e=>keys.includes(mkey(e.date))),tot=sum(six);
   const chip=ids.map(i=>'<button class="chip" data-act="chanCat" data-id="'+i+'" aria-pressed="'+(i===cid)+'">'+esc(catOf(i).name)+'</button>').join('');
-  if(!tot)return h+'<div class="card stack"><div class="chips">'+chip+'</div><div class="small fg2">No '+esc(catOf(cid).name)+' spending in the last 6 months.</div></div>';
+  if(!tot)return h+'<div class="card stack"><div class="chips">'+chip+'</div><div class="small fg2">No '+esc(catOf(cid).name)+' spending in the last 5 months.</div></div>';
   const prev=prevKey(D.k),byCh=groupSum(six,e=>chanOf(e.merchant)||'No channel');
   const rows=byCh.map(r=>{
     const inC=six.filter(e=>(chanOf(e.merchant)||'No channel')===r.name);
@@ -86,6 +86,44 @@ function chanCard(D){
     const ms=groupSum(inC,e=>e.merchant||'No merchant').slice(0,3).map(x=>esc(x.name)+' '+money(x.v)).join(' · ');
     return '<div>'+shareList([r],tot)+'<div class="small fg2" style="margin-top:4px">This month '+money(tm)+' · Last month '+money(lm)+'</div><div class="small muted">'+ms+'</div></div>'}).join('');
   return h+'<div class="card stack"><div class="chips">'+chip+'</div><div class="small fg2">Share of '+esc(catOf(cid).name)+' spending by channel, last 6 months · '+money(tot)+'</div>'+rows+'</div>';
+}
+/* ---------- category by month: one category over time, all categories as a grid, biggest movers ---------- */
+function catTrendHtml(D){
+  const first=Object.keys(D.daily).sort()[0];if(!first)return '';
+  const keys=[];let kk=D.k;for(let i=0;i<12;i++){keys.unshift(kk);kk=prevKey(kk)}
+  const shown=keys.filter(m=>m>=first),mm={};
+  shown.forEach(m=>{mm[m]={};monthExp(m).forEach(e=>{mm[m][e.cat]=(mm[m][e.cat]||0)+e.amount})});
+  const cv=(m,id)=>(mm[m]&&mm[m][id])||0;
+  const cats=S.profile.cats.map(c=>({c,tot:shown.reduce((s,m)=>s+cv(m,c.id),0)})).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
+  if(!cats.length)return '';
+  const cid=cats.some(x=>x.c.id===S.trendCat)?S.trendCat:cats[0].c.id,cc=catOf(cid);
+  const vals=shown.map(m=>cv(m,cid)),past=shown.filter(m=>m<D.k),avg=past.length?past.reduce((s,m)=>s+cv(m,cid),0)/past.length:null;
+  const hi=vals.reduce((b,v,i)=>v>vals[b]?i:b,0),last=cv(D.pk,cid);
+  let h='<h2>Category by month</h2><div class="card stack"><div class="chips scrollrow" role="group" aria-label="Category">'+
+    cats.map(x=>'<button class="chip" data-act="trendCat" data-id="'+x.c.id+'" aria-pressed="'+(x.c.id===cid)+'"><span class="dot" style="background:var(--c'+x.c.color+')"></span>'+esc(x.c.name)+'</button>').join('')+'</div>'+
+    '<div class="stats"><div class="stat"><div class="v num">'+money(vals[vals.length-1])+'</div><div class="l">This month so far</div></div>'+
+    '<div class="stat"><div class="v num">'+(avg!=null?money(Math.round(avg)):'—')+'</div><div class="l">Average month</div></div></div>'+
+    '<div class="stats"><div class="stat"><div class="v num">'+money(last)+'</div><div class="l">Last month</div></div>'+
+    '<div class="stat"><div class="v num">'+money(vals[hi])+'</div><div class="l">Highest · '+MONTHS[+shown[hi].slice(5)-1].slice(0,3)+' '+shown[hi].slice(0,4)+'</div></div></div>'+
+    (avg!=null?'<div class="chips" style="gap:14px"><span class="row small fg2" style="gap:6px"><i style="display:inline-block;width:16px;height:3px;border-radius:2px;background:var(--c2)"></i>Average of '+past.length+' month'+(past.length===1?'':'s')+'</span></div>':'')+
+    '<div class="chartbox">'+monthsChart(shown,vals,avg)+'</div></div>';
+  /* grid of all categories, last 6 months */
+  const g=shown.slice(-5);
+  const head='<tr><th style="text-align:left;padding:4px 6px 6px 0" class="fg2 small">Category</th>'+g.map(m=>'<th class="fg2 small" style="padding:4px 2px 6px;text-align:right">'+MONTHS[+m.slice(5)-1].slice(0,3)+(m===D.k?'*':'')+'</th>').join('')+'</tr>';
+  const rowsH=cats.map(x=>{const row=g.map(m=>cv(m,x.c.id)),mx=Math.max.apply(null,row.concat([1]));
+    return '<tr data-act="trendCat" data-id="'+x.c.id+'" style="cursor:pointer"><td style="padding:2px 4px 2px 0;white-space:nowrap;max-width:74px;overflow:hidden;text-overflow:ellipsis"><span class="dot" style="background:var(--c'+x.c.color+');display:inline-block;margin-right:5px"></span>'+esc(x.c.name)+'</td>'+
+      row.map(v=>'<td class="num small" style="text-align:right;padding:6px 2px;border-radius:6px;'+(v>0?'background:color-mix(in srgb,var(--accent) '+Math.round(v/mx*40)+'%,transparent)':'color:var(--muted)')+'">'+(v>0?esc(compact(v)):'–')+'</td>').join('')+'</tr>'}).join('');
+  const tot='<tr><td class="small fg2" style="padding:8px 6px 0 0;font-weight:600">Total</td>'+g.map(m=>'<td class="num small" style="text-align:right;padding:8px 4px 0;font-weight:600">'+esc(compact(D.totals(m)))+'</td>').join('')+'</tr>';
+  h+='<h2>All categories, month by month</h2><div class="card"><div style="overflow-x:auto"><table style="width:100%;border-collapse:separate;border-spacing:0 2px;font-size:12px">'+head+rowsH+tot+'</table></div>'+
+    '<div class="small fg2" style="margin-top:8px">Darker means more for that category. Tap a row to chart it. * month so far.</div></div>';
+  /* biggest movers: last full month vs the month before */
+  const a=D.pk,b=prevKey(a);
+  if(b>=first){
+    const mv=S.profile.cats.map(c=>({c,cur:cv(a,c.id),base:cv(b,c.id)})).map(x=>Object.assign(x,{d:x.cur-x.base})).filter(x=>Math.abs(x.d)>=1).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d)).slice(0,5);
+    if(mv.length)h+='<h2>Biggest changes · '+MONTHS[+b.slice(5)-1].slice(0,3)+' to '+MONTHS[+a.slice(5)-1].slice(0,3)+'</h2><div class="card stack">'+
+      mv.map(x=>'<div class="row" style="gap:10px"><span class="cico" style="background:var(--c'+x.c.color+');width:32px;height:32px">'+ic(x.c.icon)+'</span><span class="grow" style="min-width:0"><div style="font-weight:600">'+esc(x.c.name)+'</div><div class="small fg2 num">'+money(x.base)+' → '+money(x.cur)+'</div></span><span class="small" style="text-align:right">'+deltaHtml(x.cur,x.base,'new')+'</span></div>').join('')+'</div>';
+  }
+  return h;
 }
 function vCompare(){
   if(!live().length)return '<div class="empty"><b>No expenses yet</b>Tap + to add your first expense. Comparisons start once you have a previous month.</div>';
@@ -107,6 +145,7 @@ function vCompare(){
     '<details><summary class="small fg2" style="cursor:pointer;min-height:32px">View as table</summary><table class="small num" style="width:100%;border-collapse:collapse">'+
     shown.map((m,i)=>'<tr><td class="fg2" style="padding:4px 0">'+monthName(m)+'</td><td style="text-align:right">'+money(vals[i])+'</td></tr>').join('')+'</table></details></div>';
   const cm=monthExp(D.k),ctot=sum(cm),mrows=groupSum(cm.filter(e=>e.merchant),e=>e.merchant).slice(0,5),prows=groupSum(cm,e=>e.payment||'Not set');
+  h+=catTrendHtml(D);
   h+=chanCard(D);
   if(mrows.length)h+='<h2>Top merchants this month</h2><div class="card stack">'+shareList(mrows,ctot)+'</div>';
   if(prows.length)h+='<h2>Payment methods this month</h2><div class="card stack">'+shareList(prows,ctot)+'</div>';

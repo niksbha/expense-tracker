@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.17.0 — 2026-12-05
+- Compare: category by month chart, all-categories month grid and biggest changes
+
 ## 0.16.2 — 2026-12-03
 - Recurring: merchant suggestions from your existing merchants (picking one fills its category)
 

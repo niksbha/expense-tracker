@@ -31,6 +31,7 @@ document.addEventListener('click',async ev=>{
     case'undo':if(UNDO){const f=UNDO;UNDO=null;$('#toast').hidden=true;f()}break;
     case'pickMerch':applyMerchant(d.name);break;
     case'hchan':{const c=S.hist.chan,i=c.indexOf(d.name);i<0?c.push(d.name):c.splice(i,1);el.setAttribute('aria-pressed',String(i<0));renderHist();break}
+    case'trendCat':S.trendCat=d.id;render();break;
     case'chanCat':S.chanCat=d.id;render();break;
     case'hpay':{const c=S.hist.pay,i=c.indexOf(d.name);i<0?c.push(d.name):c.splice(i,1);el.setAttribute('aria-pressed',String(i<0));renderHist();break}
     case'newList':openListItem(d.k);break;
