@@ -34,3 +34,25 @@ function moveExp(id,dir){
   SWID=id;
   arr.forEach((x,n)=>{if(x.ord!==keys[n])putExpense(Object.assign({},x,{ord:keys[n]}))});
 }
+
+/* ---------- swipe the Home page sideways to change month ---------- */
+(function(){
+  let t0=null;
+  const v=document.getElementById('view');if(!v)return;
+  document.addEventListener('touchstart',ev=>{
+    t0=null;if(S.tab!=='home'||S.sub||sheetOpen()||ev.touches.length!==1)return;
+    if(ev.target.closest&&ev.target.closest('.scrollrow,input,select,textarea'))return;
+    const p=ev.touches[0];t0={x:p.clientX,y:p.clientY,t:Date.now()};
+  },{passive:true});
+  document.addEventListener('touchend',ev=>{
+    if(!t0)return;const s=t0;t0=null;
+    const p=ev.changedTouches[0],dx=p.clientX-s.x,dy=p.clientY-s.y;
+    if(Date.now()-s.t>700||Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6)return;
+    const cur=S.dashMonth,thisM=mkey(today());
+    const k=dx<0?nextKey(cur):prevKey(cur);
+    if(k>thisM)return;
+    S.dashMonth=k;render();
+    v.classList.remove('slide-l','slide-r');void v.offsetWidth;v.classList.add(dx<0?'slide-l':'slide-r');
+    setTimeout(()=>v.classList.remove('slide-l','slide-r'),300);
+  },{passive:true});
+})();

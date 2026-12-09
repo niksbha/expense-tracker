@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.0 — 2026-12-07
+- Home: swipe sideways to change the month
+
 ## 0.17.1 — 2026-12-05
 - History filters and search clear when you leave the History tab
 
