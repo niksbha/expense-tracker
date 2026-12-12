@@ -17,7 +17,8 @@ function compareData(){
   const catRows=S.profile.cats.map(c=>{
     const thisV=(catM[k]||{})[c.id]||0;
     let lastV=0;live().forEach(e=>{if(e.cat===c.id&&mkey(e.date)===pk&&+e.date.slice(8)<=day)lastV+=e.amount});
-    const avgV=past.length?past.reduce((s,m)=>s+((catM[m]||{})[c.id]||0),0)/past.length:null;
+    const cp=past.slice(Math.max(0,past.findIndex(m=>((catM[m]||{})[c.id]||0)>0)===-1?past.length:past.findIndex(m=>((catM[m]||{})[c.id]||0)>0)));
+    const avgV=cp.length?cp.reduce((s,m)=>s+((catM[m]||{})[c.id]||0),0)/cp.length:null;
     return{c,thisV,lastV,avgV}}).filter(r=>r.thisV>0||r.lastV>0||r.avgV>0).sort((a,b)=>b.thisV-a.thisV||(b.avgV||0)-(a.avgV||0));
   return{t,k,day,n,pk,daily,past,cur,prev,avg,catRows,
     mtd:cur[day-1]||0,lastMtd:prev?prev[Math.min(day,prev.length)-1]:0,avgMtd:avg?avg[day-1]:null,
@@ -97,7 +98,7 @@ function catTrendHtml(D){
   const cats=S.profile.cats.map(c=>({c,tot:shown.reduce((s,m)=>s+cv(m,c.id),0)})).filter(x=>x.tot>0).sort((a,b)=>b.tot-a.tot);
   if(!cats.length)return '';
   const cid=cats.some(x=>x.c.id===S.trendCat)?S.trendCat:cats[0].c.id,cc=catOf(cid);
-  const vals=shown.map(m=>cv(m,cid)),past=shown.filter(m=>m<D.k),avg=past.length?past.reduce((s,m)=>s+cv(m,cid),0)/past.length:null;
+  const vals=shown.map(m=>cv(m,cid)),past0=shown.filter(m=>m<D.k),fi=past0.findIndex(m=>cv(m,cid)>0),past=fi<0?[]:past0.slice(fi),avg=past.length?past.reduce((s,m)=>s+cv(m,cid),0)/past.length:null;
   const hi=vals.reduce((b,v,i)=>v>vals[b]?i:b,0),last=cv(D.pk,cid);
   let h='<h2>Category by month</h2><div class="card stack"><div class="chips scrollrow" role="group" aria-label="Category">'+
     cats.map(x=>'<button class="chip" data-act="trendCat" data-id="'+x.c.id+'" aria-pressed="'+(x.c.id===cid)+'"><span class="dot" style="background:var(--c'+x.c.color+')"></span>'+esc(x.c.name)+'</button>').join('')+'</div>'+

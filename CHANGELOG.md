@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.1 — 2026-12-13
+- Fixed category averages: months before a category's first expense no longer pull its average down
+
 ## 0.18.0 — 2026-12-07
 - Home: swipe sideways to change the month
 
