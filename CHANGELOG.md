@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.19.0 — 2026-12-13
+- Tap a category in the Home chart (or the spending breakdown) to open History filtered to that category and month or period
+- Smaller donut so category names stop breaking mid-word
+
 ## 0.18.1 — 2026-12-13
 - Fixed category averages: months before a category's first expense no longer pull its average down
 

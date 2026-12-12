@@ -32,7 +32,7 @@ function exResult(){
     '<div class="small fg2">'+list.length+' expense'+(list.length===1?'':'s')+' · '+esc(dates[0])+' to '+esc(dates[dates.length-1])+'</div></div>';
   h+='<h2>By category</h2><div class="card"><div class="chartbox" style="display:flex;justify-content:center;margin-bottom:12px">'+donut(rows,total)+'</div><div class="legend">'+
     bc.map(x=>{const c=catOf(x.id),p=Math.round(x.v/total*100);
-      return '<div class="lr"><span class="dot" style="background:var(--c'+c.color+')"></span><span class="n">'+esc(c.name)+'</span><span class="rt"><span class="num">'+money(x.v)+'</span><span class="num fg2 small">'+p+'%</span></span></div>'}).join('')+'</div></div>';
+      return '<div class="lr" data-act="catHist" data-id="'+x.id+'" data-from="'+(r.from>'0001'?r.from:'')+'" data-to="'+(r.to<'9998'?r.to:'')+'" role="button" tabindex="0"><span class="dot" style="background:var(--c'+c.color+')"></span><span class="n">'+esc(c.name)+'</span><span class="rt"><span class="num">'+money(x.v)+'</span><span class="num fg2 small">'+p+'%</span></span></div>'}).join('')+'</div></div>';
   const mm={};list.forEach(e=>{if(e.merchant)mm[e.merchant]=(mm[e.merchant]||0)+e.amount});
   const top=Object.entries(mm).sort((a,b)=>b[1]-a[1]).slice(0,5);
   if(top.length)h+='<h2>Top merchants</h2><div class="card"><div class="legend">'+top.map(([n,v])=>'<div class="lr"><span class="n">'+esc(n)+'</span><span class="rt"><span class="num">'+money(v)+'</span><span class="num fg2 small">'+Math.round(v/total*100)+'%</span></span></div>').join('')+'</div></div>';

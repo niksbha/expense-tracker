@@ -78,6 +78,7 @@ document.addEventListener('click',async ev=>{
       else if(w==='wipe'){render();if(await wipeExpenses())toast('All expenses deleted')}
       else if(w==='account'){render();await wipeAccount();toast('Account data deleted')}
       break}
+    case'catHist':S.hist={q:'',cat:[d.id],pay:[],chan:[],from:d.from||'',to:d.to||'',min:'',max:'',open:false};S.tab='history';S.sub=null;S.confirm=null;render();scrollTo(0,0);break;
     case'pickRMer':pickRecurMerch(d.name);break;
     case'dupItem':closeSwipe();openExpense(null,d.id);break;
     case'dupFromSheet':{const id=SH&&SH.id;if(id){closeSheet();openExpense(null,id)}break}

@@ -66,10 +66,10 @@ function vHome(){
   h+='<div class="row"><h2 class="grow">By category</h2><button class="iconbtn" data-act="exOpen" aria-label="Explore spending by period" style="margin-top:12px">'+ic('expand')+'</button></div><div class="card">';
   const bc=byCat(list);
   if(!bc.length)h+='<div class="muted small">No spending in '+monthName(k)+'.</div>';
-  else{let rows=bc.slice(0,6).map(r=>{const c=catOf(r.id);return{name:c.name,v:r.v,color:'var(--c'+c.color+')'}});
+  else{let rows=bc.slice(0,6).map(r=>{const c=catOf(r.id);return{id:c.id,name:c.name,v:r.v,color:'var(--c'+c.color+')'}});
     if(bc.length>6)rows.push({name:'Everything else',v:sum(bc.slice(6).map(r=>({amount:r.v}))),color:'var(--muted)'});
     h+='<div class="donutwrap"><div class="chartbox">'+donut(rows,total)+'</div><div class="legend grow" style="min-width:150px">'+
-      rows.map(r=>'<div class="lr"><span class="dot" style="background:'+r.color+'"></span><span class="n">'+esc(r.name)+'</span><span class="rt"><span class="num">'+esc(compact(r.v))+'</span><span class="num fg2 small">'+Math.round(r.v/total*100)+'%</span></span></div>').join('')+'</div></div>'}
+      rows.map(r=>'<div class="lr"'+(r.id?' data-act="catHist" data-id="'+r.id+'" data-from="'+k+'-01" data-to="'+k+'-'+pad2(daysIn(k))+'" role="button" tabindex="0" aria-label="Show '+esc(r.name)+' entries for '+monthName(k)+'"':'')+'><span class="dot" style="background:'+r.color+'"></span><span class="n">'+esc(r.name)+'</span><span class="rt"><span class="num">'+esc(compact(r.v))+'</span><span class="num fg2 small">'+Math.round(r.v/total*100)+'%</span></span></div>').join('')+'</div></div>'}
   h+='</div>';
   h+='<h2>Spending trend</h2><div class="card stack"><div class="seg" role="group" aria-label="Trend range">'+
     '<button data-act="trend" data-v="daily" aria-pressed="'+(S.trend==='daily')+'">Daily</button><button data-act="trend" data-v="monthly" aria-pressed="'+(S.trend==='monthly')+'">Monthly</button></div>';
