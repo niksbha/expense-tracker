@@ -102,11 +102,26 @@ function deleteListItem(){
 }
 
 /* ---------- recurring expenses ---------- */
+const monthsBetween=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
+function addMonths(k,n){const i=+k.slice(0,4)*12+(+k.slice(5)-1)+n;return Math.floor(i/12)+'-'+pad2(i%12+1)}
+function recurEnd(r){
+  let e=r.endM||null;
+  if(r.total&&r.from){const t=addMonths(r.from,r.total-(r.n0||0)-1);if(!e||t<e)e=t}
+  return e;
+}
+function recurPaid(r){return (r.n0||0)+(r.from&&r.last&&r.last>=r.from?monthsBetween(r.from,r.last)+1:0)}
+function recurInfo(r){
+  const e=recurEnd(r),done=e&&r.last&&r.last>=e;
+  if(r.total){const p=Math.min(r.total,recurPaid(r));
+    return done?'Completed · '+r.total+' of '+r.total+' paid':p+' of '+r.total+' paid · '+money(Math.max(0,r.total-p)*r.amount)+' left · ends '+MONTHS[+e.slice(5)-1].slice(0,3)+' '+e.slice(0,4)}
+  if(e)return done?'Completed · ended '+MONTHS[+e.slice(5)-1].slice(0,3)+' '+e.slice(0,4):'Ends '+MONTHS[+e.slice(5)-1].slice(0,3)+' '+e.slice(0,4);
+  return '';
+}
 function vRecur(){
   const rs=S.profile.recurring;
   return subHead('Recurring','newRecur')+(rs.length?'<div class="card list">'+rs.map(r=>{const c=catOf(r.cat);
     return '<button class="link" data-act="editRecur" data-id="'+r.id+'"><span class="cico" style="background:var(--c'+c.color+')">'+ic(c.icon)+'</span>'+
-    '<span class="grow"><div style="font-weight:600">'+esc(r.merchant||c.name)+'</div><div class="small fg2">Day '+r.day+' of every month'+(r.payment?' · '+esc(r.payment):'')+'</div></span>'+
+    '<span class="grow"><div style="font-weight:600">'+esc(r.merchant||c.name)+'</div><div class="small fg2">Day '+r.day+' of every month'+(r.payment?' · '+esc(r.payment):'')+'</div>'+(recurInfo(r)?'<div class="small" style="margin-top:2px;color:var(--accent)">'+esc(recurInfo(r))+'</div>':'')+'</span>'+
     '<span class="num" style="font-weight:600">'+money(r.amount)+'</span></button>'}).join('')+'</div>':
     '<div class="empty"><b>No recurring expenses</b>Add rent, subscriptions or bills once and they are recorded every month.</div>');
 }
@@ -121,6 +136,9 @@ function openRecur(id){
     '<div class="two"><label class="f">Day of month<select id="rDay">'+days+'</select></label><label class="f">Category<select id="rCat">'+cats+'</select></label></div>'+
     '<div class="two"><label class="f">Merchant<input id="rMer" type="text" list="rmdl" autocomplete="off" maxlength="60" value="'+esc(r?r.merchant:'')+'" placeholder="Search or type"><datalist id="rmdl"></datalist></label><label class="f">Payment method<select id="rPay">'+pays+'</select></label></div>'+
     '<div class="f" id="rmbox" hidden><span>Suggestions</span><div class="chips scrollrow" id="rmchips"></div></div>'+
+    '<div class="two"><label class="f">Total instalments<input id="rTot" type="number" inputmode="numeric" min="1" max="600" value="'+(r&&r.total?r.total:'')+'" placeholder="Optional"></label><label class="f">Paid so far<input id="rPaid" type="number" inputmode="numeric" min="0" max="600" value="'+(r&&r.total?Math.min(r.total,recurPaid(r)):'')+'" placeholder="0"></label></div>'+
+    '<label class="f">Last month (optional)<input id="rEnd" type="month" value="'+(r&&r.endM?r.endM:'')+'"></label>'+
+    '<div class="small fg2">For an EMI or any payment that ends. Count only instalments paid before the first one recorded here, since the app records the current month instalment itself. It stops after the last instalment or the last month, whichever comes first.</div>'+
     '<label class="f">Note<input id="rNote" type="text" maxlength="140" value="'+esc(r?r.note:'')+'" placeholder="Optional"></label>'+
     '<div class="small fg2">Recorded automatically on that day each month, and on the last day in shorter months. You can edit or delete any entry later.</div>'+
     '<button class="btn block" data-act="recurSave">Save</button>'+
@@ -142,6 +160,13 @@ function saveRecur(){
   const old=SR.id?S.profile.recurring.find(x=>x.id===SR.id):null;
   const rec={id:old?old.id:'t'+Date.now().toString(36),amount,day:+$('#rDay').value,cat:$('#rCat').value,merchant:(merchantList().find(x=>x.toLowerCase()===$('#rMer').value.trim().toLowerCase())||$('#rMer').value.trim()),
     payment:$('#rPay').value,note:$('#rNote').value.trim(),last:old?old.last:prevKey(mkey(today()))};
+  const tot=parseInt($('#rTot').value,10),paidIn=parseInt($('#rPaid').value,10),endM=$('#rEnd').value;
+  if($('#rTot').value&&!(tot>=1&&tot<=600)){toast('Total instalments must be between 1 and 600.');return}
+  if(tot&&paidIn>tot){toast('Paid so far cannot be more than the total.');return}
+  if(endM&&!/^\d{4}-\d{2}$/.test(endM)){toast('Pick a valid last month.');return}
+  rec.from=old&&old.from?old.from:nextKey(rec.last);
+  if(tot){rec.total=tot;const gen=rec.last>=rec.from?monthsBetween(rec.from,rec.last)+1:0;rec.n0=Math.max(0,(paidIn||0)-gen)}
+  if(endM)rec.endM=endM;
   const list=old?S.profile.recurring.map(x=>x.id===rec.id?rec:x):S.profile.recurring.concat(rec);
   const np={recurring:list};
   if(rec.merchant&&!S.profile.merchants.includes(rec.merchant)&&!merchantList().includes(rec.merchant))np.merchants=S.profile.merchants.concat(rec.merchant);
@@ -154,7 +179,8 @@ function runRecurring(){
   let made=0,changed=false;
   const out=recs.map(r=>{
     let last=r.last||prevKey(cur),m=nextKey(last);
-    while(m<=cur){
+    const end=recurEnd(r);
+    while(m<=cur&&(!end||m<=end)){
       const date=m+'-'+pad2(Math.min(r.day,daysIn(m)));if(date>t)break;
       const id='r'+r.id+m.replace('-','');
       if(!S.exp[id]){const now=Date.now();S.exp[id]={id,amount:r.amount,cat:r.cat,date,merchant:r.merchant||'',payment:r.payment||'',note:r.note||'',createdAt:now,updatedAt:now,recurring:r.id};S.pending.e[id]=1;made++}

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.20.0 — 2026-12-13
+- Recurring: optional total instalments, paid so far and last month for EMIs; shows instalments paid, amount left and end month, and stops recording at the end
+
 ## 0.19.0 — 2026-12-13
 - Tap a category in the Home chart (or the spending breakdown) to open History filtered to that category and month or period
 - Smaller donut so category names stop breaking mid-word
